@@ -45,12 +45,41 @@ function icon(name, size = 18) {
                       badan mesin bergetar, lampu menyala.
    running = false -> mesin diam (standby). */
 let _washerSeq = 0;
-function washerArt(running, width = 64) {
+/* Tahap siklus per layanan (persen waktu). Tahap ikut jenis layanan dan diperbarui tiap detik. */
+const WW_PHASES = {
+  reguler: [['soak', 0, 12], ['wash', 12, 50], ['rinse', 50, 68], ['spin', 68, 78], ['drying', 78, 100]],
+  ekspres: [['wash', 0, 50], ['rinse', 50, 68], ['spin', 68, 78], ['drying', 78, 100]],
+  cuci_basah: [['soak', 0, 25], ['wash', 25, 68], ['rinse', 68, 88], ['spin', 88, 100]]
+};
+const WW_LABEL = { soak: 'Merendam pakaian', wash: 'Mencuci dengan deterjen', rinse: 'Membilas busa', spin: 'Memeras pakaian', drying: 'Tahap pengeringan' };
+const WW_SHORT = { soak: 'Rendam', wash: 'Cuci', rinse: 'Bilas', spin: 'Peras', drying: 'Kering' };
+function wwList(kat) { return WW_PHASES[kat] || WW_PHASES.reguler; }
+function wwPct(end, totalSec, now) { return Math.min(99.9, Math.max(0, (1 - (end - now) / (totalSec * 1000)) * 100)); }
+function wwPhaseAt(kat, pct, force) {
+  if (force === 'drying') return 'drying';
+  const list = wwList(kat);
+  for (const [n, , e] of list) if (pct < e) return n;
+  return list[list.length - 1][0];
+}
+function wwScene(m, o, s) {
+  if (!m || m.status !== 'running' || !m.end_time) return null;
+  return { id: 'wws-' + m.id, end: m.end_time, total: ((s && s.durasi_menit) || 45) * 60, kat: s && s.kategori, force: o && o.status_order === 'pengeringan' ? 'drying' : '' };
+}
+function wwChips(kat, phase, id) {
+  const names = wwList(kat).map(x => x[0]), at = names.indexOf(phase);
+  return `<div class="ww-chips" data-ww-chips="${id}">${names.map((n, i) => `<span data-p="${n}" class="ww-chip ${i < at ? 'done' : i === at ? 'active' : ''}">${WW_SHORT[n]}</span>`).join('')}</div>`;
+}
+
+function washerArt(running, width = 64, scene = null) {
   const id = 'wm' + (++_washerSeq);
   const h = Math.round(width * 1.2);
-  return `<svg class="ww-washer ${running ? 'running' : 'idle'}" width="${width}" height="${h}" viewBox="0 0 100 120" role="img" aria-label="${running ? 'Mesin cuci sedang berjalan' : 'Mesin cuci standby'}">
+  const phase = running && scene ? wwPhaseAt(scene.kat, wwPct(scene.end, scene.total, Date.now()), scene.force) : '';
+  const sceneAttr = phase ? ` id="${scene.id}" data-ww-scene="1" data-end="${scene.end}" data-total="${scene.total}" data-kat="${scene.kat || 'reguler'}" data-force="${scene.force || ''}" data-phase="${phase}"` : '';
+  return `<svg class="ww-washer ${running ? 'running' : 'idle'}"${sceneAttr} width="${width}" height="${h}" viewBox="0 0 100 120" role="img" aria-label="${running ? 'Mesin cuci berjalan' + (phase ? ': ' + WW_LABEL[phase] : '') : 'Mesin cuci standby'}">
     <defs><clipPath id="${id}"><circle cx="50" cy="72" r="25"/></clipPath></defs>
     <ellipse cx="50" cy="116" rx="36" ry="3.2" fill="#0F172A" opacity=".08"/>
+    <g class="ww-drain"><ellipse class="ww-puddle" cx="50" cy="118" rx="22" ry="2.4" fill="#6395F8" opacity=".25"/>
+      <circle class="d1" cx="38" cy="108" r="1.8" fill="#6395F8"/><circle class="d2" cx="50" cy="108" r="2.2" fill="#6395F8"/><circle class="d3" cx="62" cy="108" r="1.6" fill="#6395F8"/></g>
     <g class="ww-body">
       <rect x="9" y="5" width="82" height="108" rx="13" fill="#fff" stroke="#4B7EE8" stroke-width="3"/>
       <path d="M9 18a13 13 0 0 1 13-13h56a13 13 0 0 1 13 13v13H9z" fill="#EEF4FF"/>
@@ -69,15 +98,21 @@ function washerArt(running, width = 64) {
           <circle cx="42" cy="82" r="6.5" fill="#F9A8D4"/>
           <path d="M47 76h9l1 8h-11z" fill="#fff" stroke="#93B4F5" stroke-width="1.4"/>
         </g>
-        <g class="ww-water"><g class="ww-wave">
+        <g class="ww-level"><g class="ww-water"><g class="ww-wave">
           <path d="M-50 ${running ? 68 : 86} q12.5 -6 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V110 H-50z" fill="#6395F8" opacity="${running ? '.42' : '.22'}"/>
         </g></g>
+        <g class="ww-foam"><circle cx="30" cy="66" r="3.4"/><circle cx="36" cy="63" r="4.4"/><circle cx="43" cy="65" r="3.2"/><circle cx="50" cy="62" r="4.8"/><circle cx="57" cy="65" r="3.4"/><circle cx="64" cy="63" r="4.2"/><circle cx="71" cy="66" r="3"/><circle cx="40" cy="60" r="2.6"/><circle cx="56" cy="59" r="2.8"/></g></g>
         <g class="ww-bubbles">
           <circle class="b1" cx="40" cy="92" r="2.6" fill="#fff" stroke="#6395F8" stroke-width="1.2"/>
           <circle class="b2" cx="52" cy="94" r="3.4" fill="#fff" stroke="#6395F8" stroke-width="1.2"/>
           <circle class="b3" cx="62" cy="91" r="2.2" fill="#fff" stroke="#6395F8" stroke-width="1.2"/>
           <circle class="b4" cx="47" cy="93" r="1.8" fill="#fff" stroke="#6395F8" stroke-width="1.2"/>
         </g>
+        <g class="ww-soap"><path class="s1" d="M44 48q3 5 0 9q-3-4 0-9z" fill="#A5C2FB"/><path class="s2" d="M52 48q3 5 0 9q-3-4 0-9z" fill="#A5C2FB"/><path class="s3" d="M59 48q3 5 0 9q-3-4 0-9z" fill="#A5C2FB"/></g>
+        <g class="ww-drip"><circle class="t1" cx="42" cy="50" r="1.7" fill="#6395F8"/><circle class="t2" cx="50" cy="50" r="2" fill="#6395F8"/><circle class="t3" cx="58" cy="50" r="1.6" fill="#6395F8"/></g>
+        <circle class="ww-warm" cx="50" cy="72" r="27" fill="#FCD34D"/>
+        <g class="ww-heat" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><path class="h1" d="M38 92q-4-6 0-12t0-12"/><path class="h2" d="M50 94q-4-6 0-12t0-12"/><path class="h3" d="M62 92q-4-6 0-12t0-12"/></g>
+        <g class="ww-speed" fill="none" stroke="#93B4F5" stroke-width="2.2" stroke-linecap="round"><path d="M27 72a23 23 0 0 1 23-23"/><path d="M73 72a23 23 0 0 1-23 23"/><path d="M33 90a23 23 0 0 1-6-14"/><path d="M67 54a23 23 0 0 1 6 14"/></g>
       </g>
       <path d="M33 62a20 20 0 0 1 12-11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".85"/>
     </g>
@@ -136,7 +171,7 @@ function joinOrders(list) {
 /* ---------- Layout aplikasi ---------- */
 const MENUS = {
   pengguna: [['/customer/dashboard', 'dashboard', 'Dashboard'], ['#buat', 'plus', 'Buat Pesanan'], ['/customer/lacak', 'clock', 'Pantau / Lacak Status']],
-  petugas: [['/staff/dashboard', 'dashboard', 'Dashboard'], ['/staff/antrean', 'list', 'Lihat Antrean'], ['/staff/mesin', 'washer', 'Monitoring Mesin IoT']],
+  petugas: [['/staff/dashboard', 'dashboard', 'Dashboard'], ['/staff/antrean', 'list', 'Lihat Antrean'], ['/staff/mesin', 'washer', 'Monitoring Mesin Digital Twin']],
   owner: [['/owner/dashboard', 'dashboard', 'Dashboard'], ['/owner/mesin', 'washer', 'Monitoring Mesin'], ['/owner/laporan', 'wallet', 'Lihat Laporan'], ['/owner/layanan', 'sliders', 'Kelola Layanan'], ['/owner/kinerja', 'trend', 'Pantau Kinerja']]
 };
 const HELP_TEXT = { pengguna: 'Hubungi admin jika ada kendala cucian.', petugas: 'Panduan operasional mesin Digital Twin.', owner: 'Pusat dukungan pemilik outlet.' };
@@ -284,7 +319,7 @@ function buatPesananModal(u) {
       <div class="form-group"><label class="form-label">Catatan Tambahan (Opsional)</label><input type="text" name="catatan" class="form-control" placeholder="Contoh: Pisahkan baju putih..." value="${esc(u.catatan_profil || '')}"></div>
       <div class="form-group"><label class="form-label">Metode Pembayaran</label>
         <div class="pay-grid">
-          <div class="pay-option selected" onclick="A.selectPayment('qris', this)"><span>QRIS Digital (Invoice 15 Menit)</span><span class="radio-dot"></span></div>
+          <div class="pay-option selected" onclick="A.selectPayment('qris', this)"><span>Simulasi QRIS (Invoice 15 Menit)</span><span class="radio-dot"></span></div>
           <div class="pay-option" onclick="A.selectPayment('tunai', this)"><span>Bayar di Tempat (Kasir Outlet)</span><span class="radio-dot"></span></div></div></div>
       <div class="total-box"><div><div style="font-size:12px; color:#92400E; font-weight:600;">Total Estimasi Biaya</div><div style="font-size:11px; color:#B45309;" id="payNoteText">Akan menampilkan kode QRIS & batas waktu bayar</div></div>
         <div style="font-size:20px; font-weight:800; color:#92400E;" id="totalPriceDisplay">${rp(first.harga_per_kg)}</div></div>
@@ -423,10 +458,12 @@ function machineCards(variant) {
     const idleSub = { staffDash: 'Belum ada siklus aktif', staffMesin: `Standby (${m.total_cycles} siklus selesai)`, owner: `Total ${m.total_cycles} siklus selesai` }[variant];
     const idleInfo = { staffDash: `Kapasitas ${m.kapasitas_kg} kg &bull; Menunggu pesanan`, staffMesin: 'Unit bersih & siap menerima muatan baru', owner: `Kapasitas ${m.kapasitas_kg} kg &bull; Standby` }[variant];
     const finishLbl = variant === 'staffMesin' ? 'Selesaikan Siklus Sekarang' : 'Selesaikan Sekarang';
+    const scene = run ? wwScene(m, o, s) : null;
+    const ph0 = scene ? wwPhaseAt(scene.kat, wwPct(scene.end, scene.total, Date.now()), scene.force) : '';
     return `<div class="machine-card ${run ? 'running' : 'idle'}">
       <div class="machine-top">${nameBlock}${run ? '<span class="badge badge-blue">Berjalan</span>' : '<span class="badge badge-gray">Siap Pakai</span>'}</div>
-      <div class="machine-timer-row"><div class="machine-art-box">${washerArt(!!run, 74)}</div><div>
-        ${run ? `<div class="machine-countdown" data-endtime="${m.end_time}" data-totalsec="${totalSec}" data-bar="bar-${m.id}">--:--</div><div style="font-size:11px; color:var(--primary-dark); font-weight:600;">Sisa waktu siklus</div>`
+      <div class="machine-timer-row"><div class="machine-art-box">${washerArt(!!run, 92, scene)}</div><div>
+        ${run ? `<div class="machine-countdown" data-endtime="${m.end_time}" data-totalsec="${totalSec}" data-bar="bar-${m.id}">--:--</div><div class="machine-stage-label" data-ww-label="${scene ? scene.id : ''}">${ph0 ? WW_LABEL[ph0] : ''}</div>`
               : `<div class="machine-countdown" style="color:var(--text-light);">00:00</div><div style="font-size:11px; color:var(--text-light);">${idleSub}</div>`}</div></div>
       <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">${run && o ? `<strong>${esc(o.kode_order)}</strong> &bull; ${esc(u ? u.nama : '-')} (${Number(o.berat_kg)} kg)` : idleInfo}</div>
       <div class="progress-track"><div class="progress-fill" id="bar-${m.id}" style="width: ${run ? '35%' : '0%'};"></div></div>
@@ -457,9 +494,12 @@ function viewCustDashboard(u) {
     activeHTML = emptyState('Belum ada cucian aktif', 'Antrean Anda masih kosong. Klik tombol di bawah untuk mulai membuat pesanan laundry pertama Anda.', `<button type="button" class="btn btn-primary btn-sm" onclick="openModal('modalBuatPesanan')">${icon('plus', 15)} Buat Pesanan Pertama</button>`);
   } else {
     const s = svcOf(act.service_id) || {}, m = macOf(act.machine_id);
+    const wScene = m && m.current_order_id === act.id ? wwScene(m, act, s) : null;
+    const wRun = !!wScene;
+    const wPh = wScene ? wwPhaseAt(wScene.kat, wwPct(wScene.end, wScene.total, Date.now()), wScene.force) : '';
     activeHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#F8FAFC; padding:14px 16px; border-radius:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">${m ? `<div class="machine-art-box">${washerArt(act.status_order === 'dicuci' || act.status_order === 'pengeringan', 54)}</div>` : ''}<div><strong>${esc(act.kode_order)}</strong> &bull; ${esc(s.nama_layanan)} (${Number(act.berat_kg)} kg)
-        <div style="font-size:12.5px; color:#64748B; margin-top:2px;">Total: <strong>${rp(act.total_harga)}</strong> &bull; Pembayaran: <span class="badge ${act.status_bayar === 'lunas' ? 'badge-green' : 'badge-amber'}">${act.status_bayar === 'lunas' ? 'Lunas' : 'Belum Lunas'}</span></div></div></div>
+      <div style="display:flex; align-items:center; gap:12px;">${m ? `<div class="machine-art-box">${washerArt(wRun, wRun ? 92 : 54, wScene)}</div>` : ''}<div><strong>${esc(act.kode_order)}</strong> &bull; ${esc(s.nama_layanan)} (${Number(act.berat_kg)} kg)
+        <div style="font-size:12.5px; color:#64748B; margin-top:2px;">Total: <strong>${rp(act.total_harga)}</strong> &bull; Pembayaran: <span class="badge ${act.status_bayar === 'lunas' ? 'badge-green' : 'badge-amber'}">${act.status_bayar === 'lunas' ? 'Lunas' : 'Belum Lunas'}</span></div>${wPh ? `<div class="machine-stage-label" data-ww-label="${wScene.id}">${WW_LABEL[wPh]}</div>${wwChips(wScene.kat, wPh, wScene.id)}` : ''}</div></div>
       <div style="display:flex; gap:8px; align-items:center;"><a href="#/customer/bayar?order=${encodeURIComponent(act.kode_order)}" class="btn btn-outline btn-sm">${act.status_bayar === 'lunas' ? 'Lihat Detail' : 'Bayar / QRIS'}</a>
         ${m ? `<span class="badge badge-blue">Unit: ${esc(m.nama_mesin)}</span>` : '<span class="badge badge-gray">Menunggu Alokasi Mesin</span>'}</div></div>${stepper(act.status_order)}`;
   }
@@ -517,19 +557,19 @@ function viewCustBayar(u, q) {
     let left;
     if (paid) {
       left = `<div style="background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:14px; padding:18px; margin-bottom:16px;">
-        ${row('Pelanggan', esc(u.nama))}${row('Layanan & Berat', `${esc(s.nama_layanan)} (${Number(cur.berat_kg)} kg)`)}${row('Metode Pembayaran', isQris ? 'QRIS Digital' : 'Tunai di Tempat')}${row('Waktu Pelunasan', fmtDT(cur.paid_at || Date.now()))}
+        ${row('Pelanggan', esc(u.nama))}${row('Layanan & Berat', `${esc(s.nama_layanan)} (${Number(cur.berat_kg)} kg)`)}${row('Metode Pembayaran', isQris ? 'QRIS (Simulasi)' : 'Tunai di Tempat')}${row('Waktu Pelunasan', fmtDT(cur.paid_at || Date.now()))}
         ${!isQris && cur.uang_diterima != null ? row('Uang Diterima', rp(cur.uang_diterima)) + row('Kembalian', rp(cur.kembalian || 0)) : ''}
         <div style="border-top:1px solid var(--border); margin-top:10px; padding-top:10px; display:flex; justify-content:space-between; align-items:center;"><span style="font-weight:700;">Total Dibayar</span><span style="font-size:20px; font-weight:800; color:var(--green-text);">${rp(cur.total_harga)}</span></div></div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;" class="no-print"><button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Cetak Bukti</button><a href="#/customer/lacak" class="btn btn-primary btn-sm">Pantau Status Cucian</a></div>`;
     } else if (isQris) {
       left = `<div style="text-align:center; background:#F8FAFC; border:1.5px solid var(--primary-border); border-radius:16px; padding:20px; margin-bottom:16px;">
-        <div style="font-size:12px; font-weight:800; color:var(--primary-dark); letter-spacing:0.5px; margin-bottom:10px;">QRIS STANDAR PEMBAYARAN WASH WASH LAUNDRY</div>
-        <img src="${qrDataURL(cur.kode_order + '|' + cur.total_harga)}" alt="Kode QRIS" style="width:180px; height:180px; object-fit:contain; background:#fff; padding:8px; border-radius:12px; border:1px solid var(--border); margin:0 auto 12px; display:block; image-rendering:pixelated;">
+        <div style="font-size:12px; font-weight:800; color:var(--primary-dark); letter-spacing:0.5px; margin-bottom:10px;">SIMULASI QRIS WASH WASH LAUNDRY</div>
+        <img src="${qrDataURL(cur.kode_order + '|' + cur.total_harga)}" alt="Kode QRIS Simulasi" style="width:180px; height:180px; object-fit:contain; background:#fff; padding:8px; border-radius:12px; border:1px solid var(--border); margin:0 auto 12px; display:block; image-rendering:pixelated;">
         <div style="font-size:22px; font-weight:800; color:var(--text-dark); margin-bottom:4px;">${rp(cur.total_harga)}</div>
         ${expired ? '<div class="badge badge-red" style="margin-top:6px;">Waktu pembayaran QRIS habis</div>'
                   : `<div style="font-size:12.5px; color:var(--text-muted);">Sisa waktu bayar: <strong id="qrisTimer" data-qris-end="${cur.qris_expires_at}" style="color:var(--primary-dark); font-variant-numeric:tabular-nums;">15:00</strong></div>`}</div>
-        ${expired ? `<button type="button" class="btn btn-primary btn-block" onclick="A.renewQris(${cur.id})">Terbitkan Ulang Kode QRIS (15 Menit)</button>`
-                  : `<button type="button" class="btn btn-success btn-block" onclick="A.confirmQris(${cur.id})">Konfirmasi Pembayaran QRIS Selesai</button>`}`;
+        ${expired ? `<button type="button" class="btn btn-primary btn-block" onclick="A.renewQris(${cur.id})">Terbitkan Ulang Kode QRIS Simulasi (15 Menit)</button>`
+                  : `<button type="button" class="btn btn-success btn-block" onclick="A.confirmQris(${cur.id})">Simulasikan Pembayaran QRIS</button>`}`;
     } else {
       left = `<div style="background:var(--amber-bg); border:1px solid var(--amber-border); border-radius:14px; padding:18px; margin-bottom:16px;">
         <div style="font-size:14px; font-weight:800; color:#92400E; margin-bottom:6px;">Pembayaran Tunai di Outlet</div>
@@ -588,9 +628,9 @@ function viewStaffDashboard(u) {
   return appLayout(u, '/staff/dashboard', 'Dashboard Petugas', `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;"><div><h2 style="font-size:22px; font-weight:800;">Selamat pagi, ${esc(u.nama.split(' ')[0])}!</h2><p style="font-size:13.5px; color:var(--text-muted);">Pantau antrean dan proses laundry, semua dalam satu tempat.</p></div></div>
     <div class="kpi-grid">${kpi('Antrean Masuk', masuk, 'pesanan masuk hari ini', 'inbox', 'blue')}${kpi('Diproses Mesin', aktif, 'sedang dicuci otomatis', 'washer', 'amber')}${kpi('Siap Diambil', siap, 'menunggu pelanggan', 'check', 'green')}${kpi('Mesin Aktif', `${aktif} / ${db.machines.length}`, 'kapasitas digunakan', 'washer', 'blue')}</div>
-    <div class="card"><div class="card-header"><div><h3 class="card-title">Monitoring mesin IoT</h3><p class="card-subtitle">Digital twin tersinkronisasi dengan kondisi mesin secara real-time</p></div><a href="#/staff/mesin" class="btn btn-soft btn-sm">Buka Monitoring Mesin</a></div><div class="machines-grid">${machineCards('staffDash')}</div></div>
+    <div class="card"><div class="card-header"><div><h3 class="card-title">Monitoring mesin Digital Twin</h3><p class="card-subtitle">Digital twin tersinkronisasi dengan kondisi mesin secara real-time</p></div><a href="#/staff/mesin" class="btn btn-soft btn-sm">Buka Monitoring Mesin</a></div><div class="machines-grid">${machineCards('staffDash')}</div></div>
     <div class="card"><div class="card-header"><div><h3 class="card-title">Antrean pesanan</h3><p class="card-subtitle">Layanan cuci kering tanpa setrika</p></div><a href="#/staff/antrean" class="btn btn-outline btn-sm">Lihat Semua</a></div>${table}</div>`,
-    { sync: 'MQTT terhubung' });
+    { sync: 'Simulator Digital Twin aktif' });
 }
 
 function viewStaffAntrean(u, q) {
@@ -634,10 +674,10 @@ function viewStaffAntrean(u, q) {
 
 function viewStaffMesin(u) {
   const lt = logTable(10);
-  return appLayout(u, '/staff/mesin', 'Monitoring Mesin IoT', `
-    <div class="card"><div class="card-header"><div><h3 class="card-title">Status unit mesin cuci IoT</h3><p class="card-subtitle">Pantau hitungan mundur siklus dan selesaikan proses secara real-time</p></div><a href="#/staff/antrean?status=menunggu" class="btn btn-primary btn-sm">Alokasikan dari Antrean</a></div><div class="machines-grid">${machineCards('staffMesin')}</div></div>
-    <div class="card"><div class="card-header"><div><h3 class="card-title">Log aktivitas mesin terkini</h3><p class="card-subtitle">Catatan sensor dan tindakan petugas pada unit mesin</p></div></div>
-      ${lt || '<div class="empty-state" style="padding:24px 16px;"><p style="margin-bottom:0;">Belum ada riwayat aktivitas mesin tercatat.</p></div>'}</div>`, { sync: 'MQTT terhubung' });
+  return appLayout(u, '/staff/mesin', 'Monitoring Mesin Digital Twin', `
+    <div class="card"><div class="card-header"><div><h3 class="card-title">Status unit mesin cuci simulasi</h3><p class="card-subtitle">Pantau hitungan mundur siklus dan selesaikan proses secara real-time</p></div><a href="#/staff/antrean?status=menunggu" class="btn btn-primary btn-sm">Alokasikan dari Antrean</a></div><div class="machines-grid">${machineCards('staffMesin')}</div></div>
+    <div class="card"><div class="card-header"><div><h3 class="card-title">Log aktivitas mesin terkini</h3><p class="card-subtitle">Catatan simulasi Digital Twin dan tindakan petugas pada unit mesin</p></div></div>
+      ${lt || '<div class="empty-state" style="padding:24px 16px;"><p style="margin-bottom:0;">Belum ada riwayat aktivitas mesin tercatat.</p></div>'}</div>`, { sync: 'Simulator Digital Twin aktif' });
 }
 
 /* ======================= OWNER ======================= */
@@ -656,11 +696,11 @@ function viewOwnerDashboard(u) {
   const trans = joinOrders(db.orders.slice().sort((a, b) => b.id - a.id).slice(0, 5));
   return appLayout(u, '/owner/dashboard', 'Ringkasan operasional', `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;"><div><h2 style="font-size:22px; font-weight:800;">Bisnis bersih, hasil lebih.</h2><p style="font-size:13.5px; color:var(--text-muted);">Ringkasan performa Wash Wash Laundry dalam satu pandangan.</p></div><a href="#/owner/kinerja" class="btn btn-soft btn-sm">Pantau Kinerja</a></div>
-    <div class="kpi-grid">${kpi('Total Pendapatan', rp(st.pendapatan), 'dari periode ini', 'wallet', 'blue')}${kpi('Pesanan Selesai', st.pesananSelesai, 'transaksi selesai', 'check', 'amber')}${kpi('Utilisasi Mesin IoT', util + '%', `${mesinAktif} dari ${db.machines.length} unit`, 'washer', 'blue')}${kpi('Kinerja Petugas', tingkat + '%', 'ketepatan waktu', 'trend', 'green')}</div>
+    <div class="kpi-grid">${kpi('Total Pendapatan', rp(st.pendapatan), 'dari periode ini', 'wallet', 'blue')}${kpi('Pesanan Selesai', st.pesananSelesai, 'transaksi selesai', 'check', 'amber')}${kpi('Utilisasi Mesin', util + '%', `${mesinAktif} dari ${db.machines.length} unit`, 'washer', 'blue')}${kpi('Kinerja Petugas', tingkat + '%', 'ketepatan waktu', 'trend', 'green')}</div>
     <div class="owner-mid-grid">
       <div class="card" style="margin-bottom:0;"><div class="card-header"><div><h3 class="card-title">Pendapatan 7 Hari Terakhir</h3><p class="card-subtitle">Grafik pemasukan real-time berdasarkan transaksi lunas</p></div><span class="badge badge-blue">IDR</span></div>
         <div class="bar-chart-wrap">${days.map(d => `<div class="bar-col" title="${d.label}: ${rp(d.rev)}"><div style="font-size:10px; color:var(--text-muted); margin-bottom:4px;">${d.rev > 0 ? Math.round(d.rev / 1000) + 'k' : '0'}</div><div class="bar-stick ${d.today ? 'highlight' : ''}" style="height: ${d.rev > 0 ? Math.max(12, Math.round(d.rev / max * 100)) : 4}%;"></div><div class="bar-label">${d.label}</div></div>`).join('')}</div></div>
-      <div class="card" style="margin-bottom:0;"><div class="card-header"><div><h3 class="card-title">Log Machine History</h3><p class="card-subtitle">Aktivitas sistem & sensor mesin</p></div><a href="#/owner/mesin" class="badge badge-green">Lihat Mesin</a></div>
+      <div class="card" style="margin-bottom:0;"><div class="card-header"><div><h3 class="card-title">Log Machine History</h3><p class="card-subtitle">Aktivitas simulator & operasional mesin</p></div><a href="#/owner/mesin" class="badge badge-green">Lihat Mesin</a></div>
         ${!logs.length ? '<div class="empty-state" style="padding:28px 10px;"><p style="margin-bottom:0;">Belum ada aktivitas mesin. Log akan terisi saat pesanan dibuat dan mesin dijalankan.</p></div>'
           : `<div style="display:flex; flex-direction:column; gap:12px;">${logs.map(l => `<div style="border-left:3px solid var(--primary); padding-left:10px;"><div style="font-size:12.5px; font-weight:600; color:var(--text-dark);">${esc(l.aktivitas)}</div><div style="font-size:11px; color:var(--text-light);">${fmtShortDT(l.created_at)} &bull; ${esc(l.actor_name)}</div></div>`).join('')}</div>`}</div></div>
     <div class="card"><div class="card-header"><div><h3 class="card-title">Transaksi Terbaru</h3><p class="card-subtitle">Ringkasan 5 pesanan terakhir</p></div><a href="#/owner/laporan" class="btn btn-outline btn-sm">Buka Laporan Keuangan</a></div>
@@ -707,7 +747,7 @@ function viewOwnerLaporan(u, q) {
       ${pills('/owner/laporan', 'bayar', f, [['semua', 'Semua'], ['lunas', 'Lunas'], ['belum_bayar', 'Belum Lunas']])}</div>
       ${!rows.length ? emptyState('Belum ada data transaksi', 'Laporan keuangan akan otomatis terisi setelah pelanggan melakukan transaksi.')
         : `<div class="table-responsive"><table><thead><tr><th>ID Order</th><th>Tanggal</th><th>Pelanggan</th><th>Layanan</th><th>Berat</th><th>Metode</th><th>Nominal</th><th>Status Kas</th></tr></thead><tbody>
-          ${rows.map(({ o, s, u: cu }) => `<tr><td><strong>${esc(o.kode_order)}</strong></td><td>${fmtDT(o.created_at)}</td><td>${esc(cu.nama)}</td><td>${esc(s.nama_layanan)}</td><td>${Number(o.berat_kg)} kg</td><td>${o.metode_bayar === 'qris' ? 'QRIS Digital' : 'Tunai di Tempat'}</td><td><strong>${rp(o.total_harga)}</strong></td><td>${o.status_bayar === 'lunas' ? '<span class="badge badge-green">Lunas</span>' : '<span class="badge badge-amber">Menunggu Bayar</span>'}</td></tr>`).join('')}</tbody></table></div>`}</div>
+          ${rows.map(({ o, s, u: cu }) => `<tr><td><strong>${esc(o.kode_order)}</strong></td><td>${fmtDT(o.created_at)}</td><td>${esc(cu.nama)}</td><td>${esc(s.nama_layanan)}</td><td>${Number(o.berat_kg)} kg</td><td>${o.metode_bayar === 'qris' ? 'QRIS (Simulasi)' : 'Tunai di Tempat'}</td><td><strong>${rp(o.total_harga)}</strong></td><td>${o.status_bayar === 'lunas' ? '<span class="badge badge-green">Lunas</span>' : '<span class="badge badge-amber">Menunggu Bayar</span>'}</td></tr>`).join('')}</tbody></table></div>`}</div>
     ${arsip}`, { sync: 'Kas Real-time', modals: modal });
 }
 
@@ -741,7 +781,7 @@ function viewOwnerMesin(u) {
   const lt = logTable(15);
   return appLayout(u, '/owner/mesin', 'Mesin Digital Twin', `
     <div class="card"><div class="card-header"><div><h3 class="card-title">Status & Utilisasi Unit Mesin</h3><p class="card-subtitle">Pemantauan real-time kondisi seluruh mesin cuci outlet</p></div><span class="badge badge-blue">${db.machines.length} Unit Terdaftar</span></div><div class="machines-grid">${machineCards('owner')}</div></div>
-    <div class="card"><div class="card-header"><div><h3 class="card-title">Log Machine History</h3><p class="card-subtitle">Audit riwayat operasional mesin cuci oleh petugas dan sistem sensor</p></div></div>
+    <div class="card"><div class="card-header"><div><h3 class="card-title">Log Machine History</h3><p class="card-subtitle">Audit riwayat operasional mesin cuci oleh petugas dan simulator Digital Twin</p></div></div>
       ${lt || '<div class="empty-state" style="padding:28px 16px;"><p style="margin-bottom:0;">Belum ada catatan aktivitas mesin.</p></div>'}</div>`, { sync: 'Monitoring Pemilik' });
 }
 
