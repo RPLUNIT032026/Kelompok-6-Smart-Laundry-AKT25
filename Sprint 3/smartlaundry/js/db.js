@@ -94,9 +94,9 @@ function seedDB() {
     seq: { user: 1, service: 4, machine: 5, order: 1, orderNo: 1001, log: 1 },
     users: [],
     services: [
-      { id: 1, nama_layanan: 'Cuci Kering Reguler', kategori: 'reguler', harga_per_kg: 7000, durasi_menit: 45, estimasi_teks: '1 - 2 Hari', deskripsi: 'Cuci bersih, pengeringan penuh, dan lipat rapi standar harian.', is_active: 1 },
-      { id: 2, nama_layanan: 'Cuci Kering Ekspres', kategori: 'ekspres', harga_per_kg: 12000, durasi_menit: 30, estimasi_teks: '4 - 6 Jam', deskripsi: 'Prioritas antrean mesin dengan pengeringan cepat selesai di hari yang sama.', is_active: 1 },
-      { id: 3, nama_layanan: 'Cuci Basah Saja', kategori: 'cuci_basah', harga_per_kg: 5000, durasi_menit: 35, estimasi_teks: '2 - 3 Jam', deskripsi: 'Pencucian dan bilas bersih tanpa pengeringan panas (siap jemur).', is_active: 1 }
+      { id: 1, nama_layanan: 'Cuci Kering Reguler', kategori: 'reguler', harga_per_kg: 7000, durasi_menit: 30, estimasi_teks: '1 - 2 Hari', deskripsi: 'Cuci bersih, pengeringan penuh, dan lipat rapi standar harian.', is_active: 1 },
+      { id: 2, nama_layanan: 'Cuci Kering Ekspres', kategori: 'ekspres', harga_per_kg: 12000, durasi_menit: 20, estimasi_teks: '4 - 6 Jam', deskripsi: 'Prioritas antrean mesin dengan pengeringan cepat selesai di hari yang sama.', is_active: 1 },
+      { id: 3, nama_layanan: 'Cuci Basah Saja', kategori: 'cuci_basah', harga_per_kg: 5000, durasi_menit: 25, estimasi_teks: '2 - 3 Jam', deskripsi: 'Pencucian dan bilas bersih tanpa pengeringan panas (siap jemur).', is_active: 1 }
     ],
     machines: [
       { id: 1, kode_mesin: 'M-01', nama_mesin: 'Mesin 01', kapasitas_kg: 15, status: 'idle', current_order_id: null, end_time: null, total_cycles: 0 },
@@ -194,7 +194,7 @@ function syncDigitalTwin() {
       m.status = 'idle'; m.current_order_id = null; m.end_time = null; m.total_cycles++;
       if (o && (o.status_order === 'dicuci' || o.status_order === 'pengeringan')) {
         o.status_order = 'selesai'; o.completed_at = now;
-        addLog(m.id, o.id, `${m.nama_mesin} selesai mencuci pesanan ${o.kode_order}`, 'Digital Twin Sensor');
+        addLog(m.id, o.id, `${m.nama_mesin} selesai mencuci pesanan ${o.kode_order}`, 'Simulator Digital Twin');
       }
       changed = true;
     }
