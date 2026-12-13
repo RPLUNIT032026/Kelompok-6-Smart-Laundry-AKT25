@@ -1140,6 +1140,7 @@ img { max-width:100%; }
 
 .ww-washer.running .ww-body { animation: wwShake .32s ease-in-out infinite; }
 .ww-washer.running .ww-drum { animation: wwSpin 2.2s linear infinite; }
+.machine-stage-label { font-size: 11px; color: var(--primary-dark); font-weight: 700; margin-top: 3px; }
 .ww-washer.running .ww-wave { animation: wwWave 1.8s linear infinite; }
 .ww-washer.running .ww-water { animation: wwSlosh 2.2s ease-in-out infinite; }
 .ww-washer.running .ww-led { animation: wwBlink 1s ease-in-out infinite; }
@@ -1152,6 +1153,8 @@ img { max-width:100%; }
 
 @keyframes wwShake { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-.7px,.3px) rotate(-.5deg); } 75% { transform: translate(.7px,-.3px) rotate(.5deg); } }
 @keyframes wwSpin { to { transform: rotate(360deg); } }
+@keyframes wwSoak { 0%,100% { transform: rotate(-12deg) translateY(1px); } 50% { transform: rotate(12deg) translateY(-1px); } }
+@keyframes wwRinse { 0%,100% { transform: rotate(-45deg); } 50% { transform: rotate(45deg); } }
 @keyframes wwWave { from { transform: translateX(0); } to { transform: translateX(50px); } }
 @keyframes wwSlosh { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes wwBlink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
@@ -1169,3 +1172,78 @@ img { max-width:100%; }
 /* akun demo: satu baris kecil di bawah form */
 .demo-line { margin-top: 18px; text-align: center; font-size: 12.5px; color: var(--text-muted); }
 .demo-line a { color: var(--primary-dark); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+
+/* ---------- Animasi mesin cuci per tahap: rendam, cuci (deterjen + busa), bilas, peras, pengeringan ---------- */
+.ww-washer .ww-level { transition: transform 1.4s ease-in-out; }
+.ww-washer .ww-foam, .ww-washer .ww-soap, .ww-washer .ww-drip, .ww-washer .ww-heat, .ww-washer .ww-speed, .ww-washer .ww-drain { opacity: 0; transition: opacity .6s; }
+.ww-washer .ww-foam circle { fill: #fff; stroke: #93B4F5; stroke-width: 1.1; }
+.ww-washer .ww-warm { opacity: 0; transition: opacity 1s; }
+.ww-washer .ww-speed { transform-origin: 50px 72px; }
+
+/* tinggi air per tahap */
+.ww-washer[data-phase="soak"] .ww-level { transform: translateY(-10px); }
+.ww-washer[data-phase="wash"] .ww-level { transform: translateY(-5px); }
+.ww-washer[data-phase="rinse"] .ww-level { transform: translateY(0); }
+.ww-washer[data-phase="spin"] .ww-level { transform: translateY(26px); }
+.ww-washer[data-phase="drying"] .ww-level { transform: translateY(44px); }
+
+/* MERENDAM: air penuh, pakaian bergoyang pelan, gelembung naik pelan */
+.ww-washer.running[data-phase="soak"] .ww-drum { animation: wwSoak 3.8s ease-in-out infinite; }
+.ww-washer.running[data-phase="soak"] .ww-body { animation: none; }
+.ww-washer[data-phase="soak"] .ww-foam { opacity: .35; }
+.ww-washer.running[data-phase="soak"] .ww-bubbles circle { animation-duration: 3.6s; }
+
+/* CUCI DENGAN DETERJEN: putaran biasa (sedang), busa penuh, deterjen mengalir, gelembung banyak */
+.ww-washer.running[data-phase="wash"] .ww-drum { animation: wwSpin 2s linear infinite; }
+.ww-washer[data-phase="wash"] .ww-foam { opacity: 1; animation: wwFoam 1.3s ease-in-out infinite; }
+.ww-washer[data-phase="wash"] .ww-soap { opacity: 1; }
+.ww-washer[data-phase="wash"] .ww-soap path { animation: wwDrip 1.4s linear infinite; }
+.ww-washer[data-phase="wash"] .ww-soap .s2 { animation-delay: .45s; }
+.ww-washer[data-phase="wash"] .ww-soap .s3 { animation-delay: .9s; }
+.ww-washer.running[data-phase="wash"] .ww-bubbles circle { animation-duration: 1.6s; }
+
+/* BILAS: bolak-balik, busa memudar, air bersih menetes */
+.ww-washer.running[data-phase="rinse"] .ww-drum { animation: wwRinse 1.35s ease-in-out infinite; }
+.ww-washer[data-phase="rinse"] .ww-drip { opacity: 1; }
+.ww-washer[data-phase="rinse"] .ww-drip circle { animation: wwDrip .9s linear infinite; }
+.ww-washer[data-phase="rinse"] .ww-drip .t2 { animation-delay: .3s; }
+.ww-washer[data-phase="rinse"] .ww-drip .t3 { animation-delay: .6s; }
+.ww-washer[data-phase="rinse"] .ww-foam { opacity: .3; }
+
+/* PERAS: putaran cepat, air terbuang di bawah mesin */
+.ww-washer.running[data-phase="spin"] .ww-drum { animation: wwSpin .9s linear infinite; }
+.ww-washer.running[data-phase="spin"] .ww-body { animation-duration: .22s; }
+.ww-washer[data-phase="spin"] .ww-drain { opacity: 1; }
+.ww-washer[data-phase="spin"] .ww-drain circle { animation: wwDrain .7s ease-in infinite; }
+.ww-washer[data-phase="spin"] .ww-drain .d2 { animation-delay: .22s; }
+.ww-washer[data-phase="spin"] .ww-drain .d3 { animation-delay: .45s; }
+.ww-washer[data-phase="spin"] .ww-bubbles { display: none; }
+
+/* PENGERINGAN: berputar paling kencang, mesin bergetar, udara hangat naik, drum hangat */
+.ww-washer.running[data-phase="drying"] .ww-drum { animation: wwSpin .6s linear infinite; }
+.ww-washer.running[data-phase="drying"] .ww-body { animation: wwShake .15s linear infinite; }
+.ww-washer[data-phase="drying"] .ww-speed { opacity: .85; animation: wwSpin .32s linear infinite; }
+.ww-washer[data-phase="drying"] .ww-heat { opacity: .85; }
+.ww-washer[data-phase="drying"] .ww-heat path { animation: wwHeat 1.8s ease-in infinite; }
+.ww-washer[data-phase="drying"] .ww-heat .h2 { animation-delay: .6s; }
+.ww-washer[data-phase="drying"] .ww-heat .h3 { animation-delay: 1.2s; }
+.ww-washer[data-phase="drying"] .ww-warm { opacity: .22; }
+.ww-washer[data-phase="drying"] .ww-led { fill: #F59E0B; }
+.ww-washer[data-phase="drying"] .ww-bubbles { display: none; }
+
+@keyframes wwFoam { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+@keyframes wwDrip { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
+@keyframes wwDrain { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
+@keyframes wwHeat { 0% { transform: translateY(4px); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-12px); opacity: 0; } }
+
+/* penanda tahap untuk pelanggan */
+.ww-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.ww-chip { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #EEF2F7; color: var(--text-light); border: 1px solid transparent; }
+.ww-chip.done { background: var(--green-bg); color: var(--green-text); }
+.ww-chip.active { background: var(--primary-soft); color: var(--primary-dark); border-color: var(--primary-border); animation: pulse 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ww-washer .ww-drum, .ww-washer .ww-body, .ww-washer .ww-speed, .ww-washer .ww-foam,
+  .ww-washer .ww-soap path, .ww-washer .ww-drip circle, .ww-washer .ww-drain circle, .ww-washer .ww-heat path, .ww-chip.active { animation: none !important; }
+}
