@@ -1,7 +1,7 @@
 #  Product Backlog & Sprint 1 Backlog
 
 **Nama Proyek:** Smart Laundry (Digital Twin System)  
-**Fokus Tahap:** Perencanaan & Inisialisasi Sprint 1  
+**Fokus Tahap:** Perencanaan & Inisialisasi 
 **Aktor:** Pelanggan, Petugas, Owner (mesin laundry adalah sumber data *digital twin*, bukan pengguna; lihat Project Charter)
 
 ---
