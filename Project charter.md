@@ -41,21 +41,10 @@ Mesin laundry bukan aktor pengguna, melainkan sumber data yang direpresentasikan
 ## 6. Teknologi
 - Platform: Aplikasi Web.
 - Frontend: HTML, CSS, JavaScript.
-- Backend: Node.js dan Express (rencana awal Sprint 1; pada implementasi Sprint 3 diganti aplikasi frontend-only agar bisa dijalankan tanpa server).
-- Database: MySQL (rencana awal; pada implementasi Sprint 3 memakai `localStorage` browser).
+- Backend: Node.js dan Express
+- Database: MySQL.
 - Digital Twin: Simulator mesin laundry.
 
-## 7. Tahapan Pengembangan
-### Sprint 1
-Perencanaan proyek, analisis kebutuhan, rancangan UI/UX, database, dan struktur awal sistem.
-
-### Sprint 2
-Pemodelan sistem menggunakan diagram UML berdasarkan kebutuhan yang telah ditetapkan.
-
-### Sprint Selanjutnya
-Implementasi, integrasi, pengujian, dan penyempurnaan fitur.
-
-## 8. Tim Pengembang
 | Nama | NIM |
 |---|---|
 | Ilma Zakiyah | 250504151 |
