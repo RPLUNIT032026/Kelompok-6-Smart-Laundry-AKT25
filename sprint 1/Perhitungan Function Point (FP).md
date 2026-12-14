@@ -3,7 +3,7 @@
 ## 1. Daftar Fitur & Perhitungan Unadjusted Function Count (UFC)
 Tabel estimasi ukuran aplikasi dan fungsionalitas berdasarkan rancangan fitur sistem *Smart Laundry Digital Twin*. Kolom **Total = Bobot × Jumlah** (jumlah menunjukkan banyaknya fungsi sejenis pada baris tersebut).
 
-### A. Modul Pemantauan Mesin dan Kapasitas (rancangan awal Sprint 1)
+### A. Modul Pemantauan Mesin dan Kapasitas (rancangan awal)
 
 | No. | Nama Fungsi / Fitur Sistem | Jenis Komponen | Tingkat Kerumitan | Bobot | Jumlah | Total |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -16,9 +16,9 @@ Tabel estimasi ukuran aplikasi dan fungsionalitas berdasarkan rancangan fitur si
 | 7 | Integrasi data simulasi IoT/sensor washer | **EIF** | Sedang | 7 | 1 | 7 |
 | **Subtotal A** | | | | | | **56** |
 
-### B. Modul Pelanggan, Pesanan, dan Pembayaran (ditambahkan mengikuti perancangan UML Sprint 2)
+### B. Modul Pelanggan, Pesanan, dan Pembayaran
 
-Sprint 2 menetapkan tiga aktor (Pelanggan, Petugas, Owner) beserta alur pesanan, status pesanan, dan pembayaran digital, sehingga fungsi berikut ditambahkan ke estimasi.
+menetapkan tiga aktor (Pelanggan, Petugas, Owner) beserta alur pesanan, status pesanan, dan pembayaran digital, sehingga fungsi berikut ditambahkan ke estimasi.
 
 | No. | Nama Fungsi / Fitur Sistem | Jenis Komponen | Tingkat Kerumitan | Bobot | Jumlah | Total |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
